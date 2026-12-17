@@ -10,10 +10,10 @@ android {
     defaultConfig {
         // Separate id from the old v0.6.3 app, so both can be installed side by side for comparison.
         applicationId = "com.example.organplayer.v01"
-        minSdk = 29                       // native AMidi needs Android 10+ (the tablet has Android 11)
+        minSdk = 29                       // native AMidi needs Android 10+
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-step4"
+        versionCode = 2
+        versionName = "0.1.0-step7a"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild {
             cmake {
@@ -25,12 +25,8 @@ android {
 
     buildFeatures { prefab = true }       // needed by Oboe
 
-    // Step 4 has no samples: do NOT pack app/src/main/assets (418 MB) into the APK.
-    sourceSets {
-        getByName("main") {
-            assets.setSrcDirs(emptyList<String>())
-        }
-    }
+    // Keep the .wav samples uncompressed inside the APK, so they can be read straight from the mapped file.
+    androidResources { noCompress += "wav" }
 
     buildTypes {
         release {

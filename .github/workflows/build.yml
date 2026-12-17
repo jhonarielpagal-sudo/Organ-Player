@@ -5,18 +5,15 @@ on:
     branches: [ main, v0.1-restart ]
   workflow_dispatch:
 
+# Needed to publish the APK on the Releases page (the APK is now 400+ MB, too big for free artifact storage)
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # Skip the 418 MB of samples: the test build does not need them
       - uses: actions/checkout@v4
-        with:
-          filter: blob:none
-          sparse-checkout: |
-            /*
-            !/app/src/main/assets/
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,8 +23,14 @@ jobs:
           gradle-version: 8.9
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: organ-v01-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+      - name: Publish APK on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N="${{ github.run_number }}"
+          cp app/build/outputs/apk/debug/app-debug.apk "organ-v01-build-$N.apk"
+          ls -lh "organ-v01-build-$N.apk"
+          gh release create "v0.1-build-$N" "organ-v01-build-$N.apk" \
+            --target "${{ github.sha }}" --prerelease \
+            --title "Organ v0.1 build $N" \
+            --notes "Step 7a: built-in organ with samples. Branch ${{ github.ref_name }}, commit ${{ github.sha }}."
