@@ -2,14 +2,21 @@ name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, v0.1-restart ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Skip the 418 MB of samples: the test build does not need them
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/app/src/main/assets/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,13 +24,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Build APKs
-        run: gradle assembleDebug assembleRelease --stacktrace
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: organ-player-debug-apk
+          name: organ-v01-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: organ-player-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 14
